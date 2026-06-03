@@ -32,6 +32,11 @@
       padding: 24px 16px 60px;
     }
 
+    .wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
     h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
     .subtitle { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
 
@@ -209,9 +214,15 @@
       padding: 10px 20px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
+      justify-content: center;
       z-index: 100;
+    }
+    .save-bar-inner {
+      max-width: 860px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
     .save-bar span { color: var(--text2); }
     #save-status { font-size: 11px; color: var(--green); }
@@ -219,6 +230,7 @@
 </head>
 <body>
 
+<div class="wrapper">
 <h1>₿ DCA BTC Tracker</h1>
 <p class="subtitle">Planifica y registra tu Dollar-Cost Averaging — datos guardados en este navegador</p>
 
@@ -361,15 +373,19 @@
   </div>
 </div>
 
+</div><!-- /wrapper -->
+
 <!-- SAVE BAR -->
 <div class="save-bar">
-  <span>Los datos se guardan automáticamente en este navegador</span>
-  <div style="display:flex;align-items:center;gap:12px;">
-    <span id="save-status"></span>
-    <button class="btn btn-save" onclick="saveData()">💾 Guardar ahora</button>
-    <button class="btn" onclick="exportJSON()" title="Exportar respaldo">⬇ Exportar</button>
-    <button class="btn" onclick="document.getElementById('importFile').click()" title="Importar respaldo">⬆ Importar</button>
-    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)">
+  <div class="save-bar-inner">
+    <span style="font-size:12px;">Los datos se guardan automáticamente en este navegador</span>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span id="save-status"></span>
+      <button class="btn btn-save" onclick="saveData()">💾 Guardar ahora</button>
+      <button class="btn" onclick="exportJSON()" title="Exportar respaldo">⬇ Exportar</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()" title="Importar respaldo">⬆ Importar</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)">
+    </div>
   </div>
 </div>
 
