@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DCA BTC Tracker</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0f1117;
+      --bg2:      #1a1d27;
+      --bg3:      #22263a;
+      --border:   #2e3250;
+      --text:     #e8eaf0;
+      --text2:    #8b90a8;
+      --accent:   #378ADD;
+      --green:    #4caf7d;
+      --red:      #e24b4a;
+      --amber:    #f0a030;
+      --purple:   #9b8fef;
+      --radius:   10px;
+      --radius-sm:6px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 60px;
+    }
+
+    h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+
+    .card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .sec-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+    .metric-value { font-size: 18px; font-weight: 600; }
+    .metric-sub   { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+    .g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 14px; }
+    .g3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+    .g2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+
+    @media(max-width:600px) {
+      .g4 { grid-template-columns: repeat(2,1fr); }
+      .g3 { grid-template-columns: repeat(2,1fr); }
+    }
+
+    /* TABLE ROWS */
+    .plan-row {
+      display: grid;
+      grid-template-columns: 58px 88px 1fr 52px 76px 28px;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .exec-row {
+      display: grid;
+      grid-template-columns: 22px 58px 80px 1fr 72px 72px;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .manual-row {
+      display: grid;
+      grid-template-columns: 52px 80px 1fr 72px 72px 28px;
+      gap: 6px;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .plan-row:last-child,
+    .exec-row:last-child,
+    .manual-row:last-child { border-bottom: none; }
+
+    .hdr { font-size: 11px; color: var(--text2); font-weight: 500; }
+    .done-row { opacity: .45; }
+
+    /* PILLS */
+    .pill {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .p-blue   { background: #1a3a5c; color: #6eb3f7; }
+    .p-green  { background: #1a3a28; color: #5ecf8a; }
+    .p-amber  { background: #3a2a10; color: #f0a030; }
+    .p-purple { background: #2a2050; color: #c0b0ff; }
+
+    /* INPUTS */
+    input[type=number], input[type=text], select {
+      font-size: 13px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg3);
+      color: var(--text);
+      width: 100%;
+      height: 32px;
+      outline: none;
+    }
+    input[type=number]:focus,
+    input[type=text]:focus,
+    select:focus { border-color: var(--accent); }
+
+    input[type=checkbox] {
+      width: 15px; height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* BUTTONS */
+    .btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text2);
+      font-size: 12px;
+      padding: 6px 13px;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--bg3); }
+    .btn-accent {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-accent:hover { background: #1a3a5c; }
+    .btn-save {
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 600;
+    }
+    .btn-save:hover { background: #1a3a28; }
+
+    .del-btn {
+      background: none; border: none;
+      cursor: pointer; color: var(--text2);
+      font-size: 15px; padding: 0; line-height: 1;
+    }
+    .del-btn:hover { color: var(--red); }
+
+    /* MISC */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+    .progress-track { background: var(--bg3); border-radius: 99px; height: 7px; overflow: hidden; }
+    .progress-fill  { height: 100%; border-radius: 99px; transition: width .3s; background: var(--accent); }
+    .big-pnl { font-size: 28px; font-weight: 700; }
+    .profit { color: var(--green); }
+    .loss   { color: var(--red); }
+    .neutral{ color: var(--text2); }
+
+    .manual-add-form {
+      background: var(--bg3);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .field-lbl { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: block; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 14px;
+    }
+
+    .save-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      z-index: 100;
+    }
+    .save-bar span { color: var(--text2); }
+    #save-status { font-size: 11px; color: var(--green); }
+  </style>
+</head>
+<body>
+
+<h1>₿ DCA BTC Tracker</h1>
+<p class="subtitle">Planifica y registra tu Dollar-Cost Averaging — datos guardados en este navegador</p>
+
+<!-- PLAN -->
+<div class="card">
+  <p class="sec-title">Plan de órdenes</p>
+  <div class="toolbar">
+    <div>
+      <label class="field-lbl">Preset</label>
+      <select id="preset" style="width:180px;">
+        <option value="image">Imagen (9 niveles)</option>
+        <option value="equal5">Iguales — 5 niveles</option>
+        <option value="equal10">Iguales — 10 niveles</option>
+        <option value="blank">En blanco</option>
+      </select>
+    </div>
+    <button class="btn" onclick="addPlanRow()">+ Nivel</button>
+    <button class="btn" onclick="distributeEqual()">⇄ Distribuir igual</button>
+  </div>
+
+  <div class="plan-row hdr">
+    <span>Etiqueta</span><span>Precio</span><span>USDT</span>
+    <span style="text-align:right">%</span><span style="text-align:right">BTC</span><span></span>
+  </div>
+  <div id="planRows"></div>
+
+  <div class="divider"></div>
+  <div class="g4">
+    <div class="metric"><p class="metric-label">Total plan</p><p class="metric-value" id="m-total">—</p><p class="metric-sub">USDT asignados</p></div>
+    <div class="metric"><p class="metric-label">Sin asignar</p><p class="metric-value" id="m-rem">—</p><p class="metric-sub" id="m-rem-sub">—</p></div>
+    <div class="metric"><p class="metric-label">BTC si completa</p><p class="metric-value" id="m-btcplan">—</p><p class="metric-sub">proyectado</p></div>
+    <div class="metric"><p class="metric-label">Promedio plan</p><p class="metric-value" id="m-avgplan">—</p><p class="metric-sub">coste proyectado</p></div>
+  </div>
+</div>
+
+<!-- TRACKER -->
+<div class="card">
+  <p class="sec-title">Tracker de ejecución</p>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+    <div>
+      <label class="field-lbl">Precio actual BTC ($)</label>
+      <input type="number" id="currentPrice" value="60000" min="1" style="width:150px;" oninput="renderAll()">
+    </div>
+    <span style="font-size:12px;color:var(--text2);margin-top:18px;">← Tikea las órdenes ejecutadas</span>
+  </div>
+
+  <div class="exec-row hdr">
+    <span>Ok</span><span>Etiq.</span><span>Precio</span>
+    <span>USDT</span><span style="text-align:right">BTC</span><span style="text-align:right">Valor hoy</span>
+  </div>
+  <div id="execRows"></div>
+
+  <div class="divider"></div>
+  <div style="margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:6px;">
+      <span>Progreso del DCA</span><span id="prog-label">0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="g4" style="margin-bottom:14px;">
+    <div class="metric"><p class="metric-label">USDT invertido</p><p class="metric-value" id="t-invested">$0</p><p class="metric-sub" id="t-inv-pct">0% del plan</p></div>
+    <div class="metric"><p class="metric-label">BTC acumulado</p><p class="metric-value" id="t-btc">0.0000</p><p class="metric-sub">en wallet</p></div>
+    <div class="metric"><p class="metric-label">Promedio real</p><p class="metric-value" id="t-avg">—</p><p class="metric-sub">coste medio real</p></div>
+    <div class="metric"><p class="metric-label">Valor actual</p><p class="metric-value" id="t-val">$0</p><p class="metric-sub" id="t-val-sub">—</p></div>
+  </div>
+
+  <div style="background:var(--bg3);border-radius:var(--radius-sm);padding:16px;">
+    <p class="sec-title" style="margin-bottom:12px;">Estado del trade</p>
+    <div class="g3" style="margin-bottom:14px;">
+      <div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:4px;">P&L no realizado</p>
+        <p class="big-pnl" id="pnl-abs">—</p>
+        <p style="font-size:12px;margin-top:2px;" id="pnl-pct">—</p>
+      </div>
+      <div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:4px;">Break-even</p>
+        <p style="font-size:20px;font-weight:700;" id="breakeven">—</p>
+        <p style="font-size:11px;margin-top:3px;" id="be-sub">—</p>
+      </div>
+      <div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:4px;">Capital restante</p>
+        <p style="font-size:20px;font-weight:700;" id="cap-left">—</p>
+        <p style="font-size:11px;color:var(--text2);margin-top:3px;" id="cap-left-sub">órdenes pendientes</p>
+      </div>
+    </div>
+    <div class="divider" style="margin:10px 0;"></div>
+    <div class="g2">
+      <div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:3px;">Próxima orden</p>
+        <p style="font-size:13px;font-weight:600;" id="next-order">—</p>
+      </div>
+      <div>
+        <p style="font-size:11px;color:var(--text2);margin-bottom:3px;">Distancia al precio actual</p>
+        <p style="font-size:13px;font-weight:600;" id="next-dist">—</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MANUALES -->
+<div class="card">
+  <p class="sec-title">Compras fuera del plan</p>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">Compras voluntarias a cualquier precio — se suman al promedio y P&L total.</p>
+  <div class="manual-add-form">
+    <div><label class="field-lbl">Precio de compra ($)</label>
+    <input type="number" id="man-price" placeholder="43000" min="1" style="width:130px;"></div>
+    <div><label class="field-lbl">USDT invertido</label>
+    <input type="number" id="man-usdt" placeholder="500" min="1" style="width:110px;"></div>
+    <div><label class="field-lbl">Nota (opcional)</label>
+    <input type="text" id="man-note" placeholder="ej. rebote en soporte" style="width:170px;"></div>
+    <button class="btn btn-accent" onclick="addManual()">+ Registrar compra</button>
+  </div>
+  <div id="manualSection" style="margin-top:12px;display:none;">
+    <div class="manual-row hdr">
+      <span>Etiq.</span><span>Precio</span><span>USDT / Nota</span>
+      <span style="text-align:right">BTC</span><span style="text-align:right">Valor hoy</span><span></span>
+    </div>
+    <div id="manualRows"></div>
+    <div class="divider"></div>
+    <div class="g3">
+      <div class="metric"><p class="metric-label">USDT extra</p><p class="metric-value" id="man-total-usdt">—</p><p class="metric-sub">fuera del plan</p></div>
+      <div class="metric"><p class="metric-label">BTC extra</p><p class="metric-value" id="man-total-btc">—</p><p class="metric-sub">acumulado</p></div>
+      <div class="metric"><p class="metric-label">Promedio extras</p><p class="metric-value" id="man-avg">—</p><p class="metric-sub">coste medio</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONSOLIDADO + CHART -->
+<div class="card" style="margin-bottom:70px;">
+  <p class="sec-title">Posición total consolidada</p>
+  <div class="g4" style="margin-bottom:16px;">
+    <div class="metric"><p class="metric-label">USDT total</p><p class="metric-value" id="tot-usdt">—</p><p class="metric-sub">plan + extras</p></div>
+    <div class="metric"><p class="metric-label">BTC total</p><p class="metric-value" id="tot-btc">—</p><p class="metric-sub">posición completa</p></div>
+    <div class="metric"><p class="metric-label">Promedio consolidado</p><p class="metric-value" id="tot-avg">—</p><p class="metric-sub">todas las compras</p></div>
+    <div class="metric"><p class="metric-label">P&L total</p><p class="metric-value" id="tot-pnl">—</p><p class="metric-sub" id="tot-pnl-pct">—</p></div>
+  </div>
+  <div style="position:relative;height:200px;">
+    <canvas id="dcaChart"></canvas>
+  </div>
+</div>
+
+<!-- SAVE BAR -->
+<div class="save-bar">
+  <span>Los datos se guardan automáticamente en este navegador</span>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span id="save-status"></span>
+    <button class="btn btn-save" onclick="saveData()">💾 Guardar ahora</button>
+    <button class="btn" onclick="exportJSON()" title="Exportar respaldo">⬇ Exportar</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()" title="Importar respaldo">⬆ Importar</button>
+    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)">
+  </div>
+</div>
+
+<script>
+const TOTAL = 10000;
+const STORAGE_KEY = 'dca_btc_tracker_v1';
+let chartInstance = null;
+let levels = [];
+let manuals = [];
+
+/* ---- PRESETS ---- */
+const PRESETS = {
+  image:[
+    {price:65000,usdt:600},{price:62500,usdt:700},{price:60000,usdt:800},
+    {price:57500,usdt:1000},{price:55000,usdt:1100},{price:52500,usdt:1200},
+    {price:50000,usdt:1400},{price:47500,usdt:1600},{price:45000,usdt:1600}
+  ],
+  equal5:[{price:65000,usdt:2000},{price:58750,usdt:2000},{price:52500,usdt:2000},{price:46250,usdt:2000},{price:45000,usdt:2000}],
+  equal10:Array.from({length:10},(_,i)=>({price:Math.round(65000-i*(20000/9)),usdt:1000})),
+  blank:[{price:65000,usdt:2500},{price:57500,usdt:2500},{price:52500,usdt:2500},{price:45000,usdt:2500}]
+};
+
+/* ---- STORAGE ---- */
+function saveData() {
+  const state = {
+    levels,
+    manuals,
+    currentPrice: document.getElementById('currentPrice').value
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const el = document.getElementById('save-status');
+    el.textContent = '✓ Guardado ' + new Date().toLocaleTimeString('es-CL');
+    setTimeout(() => el.textContent = '', 3000);
+  } catch(e) {
+    alert('Error al guardar: ' + e.message);
+  }
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const state = JSON.parse(raw);
+    levels  = state.levels  || [];
+    manuals = state.manuals || [];
+    if (state.currentPrice) document.getElementById('currentPrice').value = state.currentPrice;
+    return true;
+  } catch(e) { return false; }
+}
+
+function exportJSON() {
+  const state = { levels, manuals, currentPrice: document.getElementById('currentPrice').value };
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dca_btc_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+function importJSON(evt) {
+  const file = evt.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const state = JSON.parse(e.target.result);
+      levels  = state.levels  || [];
+      manuals = state.manuals || [];
+      if (state.currentPrice) document.getElementById('currentPrice').value = state.currentPrice;
+      saveData();
+      renderAll();
+      evt.target.value = '';
+    } catch(err) { alert('Error al importar: archivo inválido'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---- AUTO-SAVE on change ---- */
+let saveTimer = null;
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveData, 1500);
+}
+
+/* ---- HELPERS ---- */
+function pillFor(i, n) {
+  if (i === 0)     return '<span class="pill p-blue">entrada</span>';
+  if (i === n - 1) return '<span class="pill p-green">fondo</span>';
+  return '<span class="pill p-amber">medio</span>';
+}
+const fmt  = n => '$' + Math.round(n).toLocaleString('es-CL');
+const fbtc = n => n.toFixed(5);
+
+/* ---- PLAN CONTROLS ---- */
+function loadPreset(k) {
+  levels  = PRESETS[k].map((l,i) => ({...l, id: Date.now()+i, done: false}));
+  manuals = [];
+  renderAll(); scheduleSave();
+}
+
+function addPlanRow() {
+  const prices = levels.map(l => l.price);
+  const minP   = prices.length ? Math.min(...prices) : 45000;
+  levels.push({price: Math.max(1, minP - 2500), usdt: 0, id: Date.now(), done: false});
+  levels.sort((a,b) => b.price - a.price);
+  renderAll(); scheduleSave();
+}
+
+function removePlanRow(id) { levels = levels.filter(l => l.id !== id); renderAll(); scheduleSave(); }
+
+function distributeEqual() {
+  const n = levels.length; if(!n) return;
+  const each = Math.round(TOTAL / n);
+  levels.forEach((l,i) => l.usdt = i < n-1 ? each : TOTAL - each*(n-1));
+  renderAll(); scheduleSave();
+}
+
+function addManual() {
+  const p    = parseFloat(document.getElementById('man-price').value);
+  const u    = parseFloat(document.getElementById('man-usdt').value);
+  const note = document.getElementById('man-note').value.trim();
+  if (!p || !u || p <= 0 || u <= 0) {
+    ['man-price','man-usdt'].forEach(id => {
+      const el = document.getElementById(id);
+      el.style.borderColor = 'var(--red)';
+      setTimeout(() => el.style.borderColor = '', 1200);
+    });
+    return;
+  }
+  manuals.push({price:p, usdt:u, note, id:Date.now()});
+  document.getElementById('man-price').value = '';
+  document.getElementById('man-usdt').value  = '';
+  document.getElementById('man-note').value  = '';
+  renderAll(); scheduleSave();
+}
+
+function removeManual(id) { manuals = manuals.filter(m => m.id !== id); renderAll(); scheduleSave(); }
+
+/* ---- MAIN RENDER ---- */
+function renderAll() {
+  const cp = parseFloat(document.getElementById('currentPrice').value) || 0;
+
+  /* PLAN METRICS */
+  const totalPlan = levels.reduce((s,l) => s + (parseFloat(l.usdt)||0), 0);
+  const btcPlan   = levels.reduce((s,l) => s + ((parseFloat(l.usdt)||0) / l.price), 0);
+  const avgPlan   = btcPlan > 0 ? totalPlan / btcPlan : 0;
+  const rem       = TOTAL - totalPlan;
+
+  document.getElementById('m-total').textContent = fmt(totalPlan);
+  const remEl = document.getElementById('m-rem');
+  remEl.textContent  = rem === 0 ? '$0' : (rem > 0 ? '' : '-') + fmt(Math.abs(rem));
+  remEl.style.color  = rem === 0 ? 'var(--green)' : rem < 0 ? 'var(--red)' : 'var(--amber)';
+  document.getElementById('m-rem-sub').textContent  = rem === 0 ? 'completo ✓' : rem > 0 ? 'sin asignar' : 'excedido';
+  document.getElementById('m-btcplan').textContent  = btcPlan > 0 ? fbtc(btcPlan) : '—';
+  document.getElementById('m-avgplan').textContent  = avgPlan > 0 ? fmt(avgPlan)  : '—';
+
+  /* PLAN ROWS */
+  const planEl = document.getElementById('planRows');
+  planEl.innerHTML = '';
+  levels.forEach((lvl, i) => {
+    const pct = totalPlan > 0 ? ((parseFloat(lvl.usdt)||0) / TOTAL * 100).toFixed(0) : '0';
+    const btc = lvl.price > 0 ? ((parseFloat(lvl.usdt)||0) / lvl.price).toFixed(5) : '—';
+    const row = document.createElement('div');
+    row.className = 'plan-row' + (lvl.done ? ' done-row' : '');
+    row.innerHTML = `
+      ${pillFor(i, levels.length)}
+      <span style="font-weight:600;">$${lvl.price.toLocaleString('es-CL')}</span>
+      <input type="number" min="0" max="50000" step="100" value="${lvl.usdt}"
+             data-id="${lvl.id}" class="usdt-inp" style="max-width:140px;">
+      <span style="text-align:right;color:var(--text2);">${pct}%</span>
+      <span style="text-align:right;color:var(--text2);">${btc}</span>
+      <button class="del-btn" onclick="removePlanRow(${lvl.id})">✕</button>`;
+    planEl.appendChild(row);
+  });
+  document.querySelectorAll('.usdt-inp').forEach(inp => {
+    inp.addEventListener('input', function() {
+      const lvl = levels.find(l => l.id === parseInt(this.dataset.id));
+      if (lvl) { lvl.usdt = parseFloat(this.value)||0; renderAll(); scheduleSave(); }
+    });
+  });
+
+  /* EXEC ROWS */
+  const execEl = document.getElementById('execRows');
+  execEl.innerHTML = '';
+  levels.forEach((lvl, i) => {
+    const btc  = (parseFloat(lvl.usdt)||0) / lvl.price;
+    const vhoy = btc * cp;
+    const row  = document.createElement('div');
+    row.className = 'exec-row' + (lvl.done ? ' done-row' : '');
+    row.innerHTML = `
+      <input type="checkbox" ${lvl.done?'checked':''} data-id="${lvl.id}" class="exec-chk">
+      ${pillFor(i, levels.length)}
+      <span style="font-weight:600;">$${lvl.price.toLocaleString('es-CL')}</span>
+      <span style="color:var(--text2);">${lvl.done ? fmt(parseFloat(lvl.usdt)||0) : '—'}</span>
+      <span style="text-align:right;color:var(--text2);">${lvl.done ? fbtc(btc) : '—'}</span>
+      <span style="text-align:right;color:${lvl.done ? (vhoy>=(parseFloat(lvl.usdt)||0)?'var(--green)':'var(--red)') : 'var(--text2)'};">
+        ${lvl.done ? fmt(vhoy) : '—'}
+      </span>`;
+    execEl.appendChild(row);
+  });
+  document.querySelectorAll('.exec-chk').forEach(chk => {
+    chk.addEventListener('change', function() {
+      const lvl = levels.find(l => l.id === parseInt(this.dataset.id));
+      if (lvl) { lvl.done = this.checked; renderAll(); scheduleSave(); }
+    });
+  });
+
+  /* TRACKER METRICS */
+  const done    = levels.filter(l => l.done);
+  const pending = levels.filter(l => !l.done);
+  const planInv = done.reduce((s,l) => s + (parseFloat(l.usdt)||0), 0);
+  const planBTC = done.reduce((s,l) => s + ((parseFloat(l.usdt)||0) / l.price), 0);
+  const avgReal = planBTC > 0 ? planInv / planBTC : 0;
+  const valNow  = planBTC * cp;
+  const pnl     = valNow - planInv;
+  const pnlPct  = planInv > 0 ? (pnl / planInv * 100) : 0;
+  const capLeft = pending.reduce((s,l) => s + (parseFloat(l.usdt)||0), 0);
+
+  const pctProg = levels.length > 0 ? (done.length / levels.length * 100) : 0;
+  document.getElementById('prog-fill').style.width    = pctProg.toFixed(1) + '%';
+  document.getElementById('prog-label').textContent   = `${done.length} / ${levels.length} órdenes`;
+  document.getElementById('t-invested').textContent   = fmt(planInv);
+  document.getElementById('t-inv-pct').textContent    = planInv > 0 ? ((planInv/TOTAL*100).toFixed(0) + '% del plan') : '0% del plan';
+  document.getElementById('t-btc').textContent        = planBTC > 0 ? fbtc(planBTC) : '0.0000';
+  document.getElementById('t-avg').textContent        = avgReal > 0 ? fmt(avgReal) : '—';
+  document.getElementById('t-val').textContent        = planBTC > 0 ? fmt(valNow) : '$0';
+  document.getElementById('t-val-sub').textContent    = cp > 0 ? ('@ $' + cp.toLocaleString('es-CL')) : 'ingresa precio';
+
+  const pnlAbsEl = document.getElementById('pnl-abs');
+  const pnlPctEl = document.getElementById('pnl-pct');
+  if (planInv === 0) {
+    pnlAbsEl.textContent = '—'; pnlAbsEl.className = 'big-pnl neutral';
+    pnlPctEl.textContent = 'Tikea órdenes para ver P&L'; pnlPctEl.className = 'neutral';
+  } else {
+    pnlAbsEl.textContent = (pnl >= 0 ? '+' : '') + fmt(pnl);
+    pnlAbsEl.className   = 'big-pnl ' + (pnl >= 0 ? 'profit' : 'loss');
+    pnlPctEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(2) + '%';
+    pnlPctEl.className   = pnl >= 0 ? 'profit' : 'loss';
+  }
+
+  const beEl  = document.getElementById('breakeven');
+  const beSub = document.getElementById('be-sub');
+  if (avgReal > 0 && cp > 0) {
+    beEl.textContent = fmt(avgReal);
+    const diff = avgReal - cp;
+    if (Math.abs(diff) < 1) { beSub.textContent = 'En break-even ✓'; beSub.style.color = 'var(--green)'; }
+    else if (diff > 0) { beSub.textContent = 'Sube $' + Math.round(diff).toLocaleString('es-CL') + ' para BE'; beSub.style.color = 'var(--red)'; }
+    else { beSub.textContent = 'Superado en $' + Math.round(-diff).toLocaleString('es-CL'); beSub.style.color = 'var(--green)'; }
+  } else { beEl.textContent = '—'; beSub.textContent = 'sin órdenes ejecutadas'; beSub.style.color = ''; }
+
+  document.getElementById('cap-left').textContent     = capLeft > 0 ? fmt(capLeft) : '$0';
+  document.getElementById('cap-left-sub').textContent = pending.length > 0 ? `${pending.length} pendientes` : 'todas ejecutadas ✓';
+
+  const nextOrder = [...pending].sort((a,b) => b.price - a.price).find(l => l.price <= cp)
+                 || [...pending].sort((a,b) => b.price - a.price)[0];
+  const nextEl = document.getElementById('next-order');
+  const distEl = document.getElementById('next-dist');
+  if (nextOrder && cp > 0) {
+    nextEl.textContent = '$' + nextOrder.price.toLocaleString('es-CL') + ' — ' + fmt(parseFloat(nextOrder.usdt)||0);
+    const dist = cp - nextOrder.price;
+    if (dist >= 0) { distEl.textContent = 'Precio ya alcanzado ✓'; distEl.style.color = 'var(--green)'; }
+    else { distEl.textContent = 'Faltan $' + Math.abs(Math.round(dist)).toLocaleString('es-CL'); distEl.style.color = 'var(--amber)'; }
+  } else if (pending.length === 0) { nextEl.textContent = 'DCA completado 🎉'; distEl.textContent = ''; }
+  else { nextEl.textContent = '—'; distEl.textContent = '—'; }
+
+  /* MANUAL ROWS */
+  const manSec    = document.getElementById('manualSection');
+  const manRowsEl = document.getElementById('manualRows');
+  manRowsEl.innerHTML = '';
+  if (manuals.length > 0) {
+    manSec.style.display = 'block';
+    manuals.forEach(m => {
+      const btc  = m.usdt / m.price;
+      const vhoy = btc * cp;
+      const row  = document.createElement('div');
+      row.className = 'manual-row';
+      row.innerHTML = `
+        <span class="pill p-purple">extra</span>
+        <span style="font-weight:600;">$${m.price.toLocaleString('es-CL')}</span>
+        <span style="color:var(--text2);">${fmt(m.usdt)}${m.note ? ` <span style="font-size:10px;">· ${m.note}</span>` : ''}</span>
+        <span style="text-align:right;color:var(--text2);">${fbtc(btc)}</span>
+        <span style="text-align:right;color:${cp>0?(vhoy>=m.usdt?'var(--green)':'var(--red)'):'var(--text2)'};">${cp>0?fmt(vhoy):'—'}</span>
+        <button class="del-btn" onclick="removeManual(${m.id})">✕</button>`;
+      manRowsEl.appendChild(row);
+    });
+    const manUSDT = manuals.reduce((s,m) => s + m.usdt, 0);
+    const manBTC  = manuals.reduce((s,m) => s + m.usdt / m.price, 0);
+    const manAvg  = manBTC > 0 ? manUSDT / manBTC : 0;
+    document.getElementById('man-total-usdt').textContent = fmt(manUSDT);
+    document.getElementById('man-total-btc').textContent  = fbtc(manBTC);
+    document.getElementById('man-avg').textContent        = manAvg > 0 ? fmt(manAvg) : '—';
+  } else { manSec.style.display = 'none'; }
+
+  /* CONSOLIDADO */
+  const manUSDT = manuals.reduce((s,m) => s + m.usdt, 0);
+  const manBTC  = manuals.reduce((s,m) => s + m.usdt / m.price, 0);
+  const totUSDT = planInv + manUSDT;
+  const totBTC  = planBTC + manBTC;
+  const totAvg  = totBTC  > 0 ? totUSDT / totBTC : 0;
+  const totVal  = totBTC  * cp;
+  const totPnl  = totVal  - totUSDT;
+  const totPnlPct = totUSDT > 0 ? (totPnl / totUSDT * 100) : 0;
+
+  document.getElementById('tot-usdt').textContent = totUSDT > 0 ? fmt(totUSDT) : '—';
+  document.getElementById('tot-btc').textContent  = totBTC  > 0 ? fbtc(totBTC) : '—';
+  document.getElementById('tot-avg').textContent  = totAvg  > 0 ? fmt(totAvg)  : '—';
+  const totPnlEl    = document.getElementById('tot-pnl');
+  const totPnlPctEl = document.getElementById('tot-pnl-pct');
+  if (totUSDT > 0 && cp > 0) {
+    totPnlEl.textContent    = (totPnl >= 0 ? '+' : '') + fmt(totPnl);
+    totPnlEl.className      = 'metric-value ' + (totPnl >= 0 ? 'profit' : 'loss');
+    totPnlPctEl.textContent = (totPnlPct >= 0 ? '+' : '') + totPnlPct.toFixed(2) + '%';
+    totPnlPctEl.className   = totPnl >= 0 ? 'profit' : 'loss';
+  } else {
+    totPnlEl.textContent    = '—';
+    totPnlEl.className      = 'metric-value';
+    totPnlPctEl.textContent = 'ejecuta compras';
+  }
+
+  /* CHART */
+  const planLabels = levels.map(l => '$' + (l.price/1000).toFixed(1) + 'K');
+  const manLabels  = manuals.map(m => '$' + (m.price/1000).toFixed(1) + 'K*');
+  const labels = [...planLabels, ...manLabels];
+  const data   = [...levels.map(l => parseFloat(l.usdt)||0), ...manuals.map(m => m.usdt)];
+  const colors = [
+    ...levels.map((l,i) => l.done ? '#4caf7d' : i===0 ? '#378ADD' : i===levels.length-1 ? '#f0a030' : '#f0a030cc'),
+    ...manuals.map(() => '#9b8fef')
+  ];
+
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById('dcaChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'USDT', data, backgroundColor: colors, borderRadius: 5, borderSkipped: false }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' $' + Math.round(ctx.raw).toLocaleString('es-CL') + ' USDT' + (ctx.label.endsWith('*') ? ' (extra)' : '') } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#8b90a8', font: { size: 10 }, autoSkip: true, maxRotation: 45 } },
+        y: { grid: { color: '#2e3250' }, ticks: { color: '#8b90a8', font: { size: 11 }, callback: v => '$' + Math.round(v).toLocaleString('es-CL') } }
+      }
+    }
+  });
+}
+
+/* ---- INIT ---- */
+document.getElementById('preset').addEventListener('change', function() { loadPreset(this.value); });
+document.getElementById('currentPrice').addEventListener('input', () => { renderAll(); scheduleSave(); });
+
+const loaded = loadData();
+if (loaded && levels.length > 0) {
+  renderAll();
+} else {
+  loadPreset('image');
+}
+</script>
+</body>
+</html>
